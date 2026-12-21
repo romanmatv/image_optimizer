@@ -7,6 +7,7 @@
 use super::optimize::{Optimized, optimize};
 use super::settings::CompressSettings;
 use super::{Error, Result, decode};
+use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -161,9 +162,8 @@ impl Shared {
                 revision: job.revision,
             });
             // Ошибка в кодеке не должна останавливать обработку остальных файлов.
-            let result = catch_unwind(AssertUnwindSafe(|| self.run(&job))).unwrap_or_else(|_| {
-                Err(Error::Message("Файл повреждён: сбой при обработке".into()))
-            });
+            let result = catch_unwind(AssertUnwindSafe(|| self.run(&job)))
+                .unwrap_or_else(|_| Err(Error::Message(tr().corrupted.into())));
             if result != Err(Error::Cancelled) {
                 (self.sink)(Event::Finished {
                     id: job.id,
@@ -175,8 +175,7 @@ impl Shared {
     }
 
     fn run(&self, job: &Job) -> Result<Finished> {
-        let source =
-            std::fs::read(&job.path).map_err(|e| Error::new("Не удалось открыть файл", e))?;
+        let source = std::fs::read(&job.path).map_err(|e| Error::new(tr().open_failed, e))?;
         let (width, height) = decode::dimensions(&source)?;
         let _memory = self.reserve(u64::from(width) * u64::from(height) * BYTES_PER_PIXEL);
         let cancelled = || job.cancelled.load(Ordering::Relaxed);
@@ -187,7 +186,7 @@ impl Shared {
         let file = self.temp.file(job.id, job.revision);
         let size = info.bytes.len() as u64;
         std::fs::write(&file, std::mem::take(&mut info.bytes))
-            .map_err(|e| Error::new("Не удалось записать временный файл", e))?;
+            .map_err(|e| Error::new(tr().temp_file_failed, e))?;
         Ok(Finished {
             file,
             original_size: source.len() as u64,
@@ -268,7 +267,7 @@ impl TempDir {
         remove_abandoned(&base);
         let number = TEMP_NUMBER.fetch_add(1, Ordering::Relaxed);
         let path = base.join(format!("{TEMP_PREFIX}{}-{number}", std::process::id()));
-        let fail = |e| Error::new("Не удалось создать временную папку", e);
+        let fail = |e| Error::new(tr().temp_dir_failed, e);
         std::fs::create_dir_all(&path).map_err(fail)?;
         let lock = File::create(path.join(LOCK_NAME)).map_err(fail)?;
         lock.lock().map_err(fail)?;

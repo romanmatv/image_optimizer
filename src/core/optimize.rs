@@ -5,6 +5,7 @@ use super::encode::{self, Chroma, Colors, WebpAnimation, WebpMode};
 use super::quality::{Sample, smallest_passing};
 use super::settings::{CompressSettings, OutputFormat, Quality};
 use super::{Error, Pixels, Result, metadata};
+use crate::i18n::{fill, tr};
 use std::borrow::Cow;
 
 /// Сторона миниатюры в списке; с запасом для экранов с масштабом 200%.
@@ -32,8 +33,6 @@ pub struct Optimized {
     pub thumbnail: Vec<u8>,
 }
 
-const LOSSLESS: &str = "без потерь";
-
 struct Encoded {
     bytes: Vec<u8>,
     detail: String,
@@ -52,7 +51,7 @@ impl Encoded {
     fn exact(bytes: Vec<u8>) -> Self {
         Self {
             exact: true,
-            ..Self::new(bytes, LOSSLESS)
+            ..Self::new(bytes, tr().lossless)
         }
     }
 }
@@ -85,14 +84,14 @@ pub fn optimize(
             OutputFormat::Jpeg => false,
         };
     if decoded.animated && !keeps_animation {
-        notes.push("Анимация: сохранён только первый кадр");
+        notes.push(tr().note_animation);
     }
 
     let mut encoded = match settings.format {
         OutputFormat::Jpeg => {
             let mut pixels = Cow::Borrowed(&decoded.pixels);
             if pixels.has_alpha() {
-                notes.push("Прозрачность заменена белым фоном");
+                notes.push(tr().note_transparency);
                 pixels = Cow::Owned(flatten(&pixels));
             }
             encode_jpeg(&pixels, settings.quality, cancelled)?
@@ -128,12 +127,12 @@ pub fn optimize(
         if let Ok(original) = original
             && original.len() as f64 * limit <= encoded.bytes.len() as f64
         {
-            encoded = Encoded::new(original, "уже оптимален");
+            encoded = Encoded::new(original, tr().already_optimal);
             exif_lost = false;
         }
     }
     if exif_lost {
-        notes.push("EXIF слишком велик для JPG и не сохранён");
+        notes.push(tr().note_exif);
     }
 
     Ok(Optimized {
@@ -218,7 +217,7 @@ fn encode_webp(pixels: &Pixels, quality: Quality, cancelled: Cancelled) -> Resul
 fn webp_label(mode: WebpMode) -> String {
     match mode {
         WebpMode::Lossy(q) => format!("q{q}"),
-        WebpMode::Lossless(_) => LOSSLESS.into(),
+        WebpMode::Lossless(_) => tr().lossless.into(),
     }
 }
 
@@ -272,7 +271,7 @@ fn encode_png(
         return png_lossless(source, decoded);
     };
 
-    let label = format!("{} цв.", quantized.palette.len());
+    let label = fill(tr().colors, &[("count", &quantized.palette.len())]);
     let quantized = Encoded::new(
         encode::png_indexed(quantized, pixels.width, pixels.height)?,
         label,
@@ -330,7 +329,7 @@ fn encode_animation(
     let mut count = 0;
     for frame in frames {
         check(cancelled)?;
-        let frame = frame.map_err(|e| Error::new("Не удалось прочитать кадр", e))?;
+        let frame = frame.map_err(|e| Error::new(tr().read_frame_failed, e))?;
         let (numerator, denominator) = frame.delay().numer_denom_ms();
         let duration = match numerator / denominator.max(1) {
             // Так браузеры трактуют нулевую и слишком малую задержку в GIF.
@@ -347,9 +346,13 @@ fn encode_animation(
         encoder.add(&pixels, duration)?;
         count += 1;
     }
-    let animation = animation.ok_or_else(|| Error::Message("В анимации нет кадров".into()))?;
+    let animation = animation.ok_or_else(|| Error::Message(tr().no_frames.into()))?;
     Ok(Encoded::new(
         animation.finish()?,
-        format!("{} · {count} кадр.", webp_label(mode)),
+        format!(
+            "{} · {}",
+            webp_label(mode),
+            fill(tr().frames, &[("count", &count)])
+        ),
     ))
 }

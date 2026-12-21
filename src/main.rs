@@ -3,6 +3,7 @@
 mod ui;
 
 use image_optimizer::core::engine::TempDir;
+use image_optimizer::i18n::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use windows_reactor::App;
@@ -23,7 +24,7 @@ fn main() {
     let result = App::run_component::<ui::Optimizer>(input);
     temp.remove();
     if let Err(error) = result {
-        eprintln!("Не удалось запустить интерфейс: {error}");
+        eprintln!("{}: {error}", tr().ui_failed);
         std::process::exit(1);
     }
 }

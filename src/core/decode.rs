@@ -2,6 +2,7 @@
 
 use super::settings::OutputFormat;
 use super::{Error, Pixels, Result};
+use crate::i18n::{fill, tr};
 use image::codecs::gif::GifDecoder;
 use image::codecs::png::PngDecoder;
 use image::codecs::webp::WebPDecoder;
@@ -88,17 +89,18 @@ impl Decoded {
 }
 
 fn decode_error(error: impl std::fmt::Display) -> Error {
-    Error::new("Не удалось прочитать изображение", error)
+    Error::new(tr().decode_failed, error)
 }
 
 fn unsupported() -> Error {
-    Error::Message("Неизвестный формат файла".into())
+    Error::Message(tr().unknown_format.into())
 }
 
 fn check_size(width: u32, height: u32) -> Result<()> {
     if u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(Error::Message(format!(
-            "Слишком большое изображение: {width}×{height}"
+        return Err(Error::Message(fill(
+            tr().too_large,
+            &[("width", &width), ("height", &height)],
         )));
     }
     Ok(())

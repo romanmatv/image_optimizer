@@ -5,10 +5,10 @@ use super::row::{Row, RowInput};
 use super::viewer::{Viewer, ViewerInput};
 use super::{Message, Notice, Optimizer, Status};
 use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, cpu_threads};
+use image_optimizer::i18n::{fill, tr};
 use std::rc::Rc;
 use windows_reactor::*;
 
-const TITLE: &str = "Компрессор изображений";
 const PANEL_WIDTH: f64 = 316.0;
 
 type Context = ViewContext<Optimizer>;
@@ -26,7 +26,7 @@ pub fn window(app: &Optimizer, context: &mut Context) -> View {
         visuals = visuals.icon(Rc::clone(icon));
     }
     context.window_visuals(visuals);
-    context.window_title(TITLE);
+    context.window_title(tr().title);
 
     let main = Grid::new()
         .rows([
@@ -52,16 +52,18 @@ pub fn window(app: &Optimizer, context: &mut Context) -> View {
     let surface = Border::new()
         .grid_row(1)
         .background(Color::transparent())
-        .drop_policy(DragDropPolicy::new().storage_items(
-            DragDropAction::new(DragDropOperation::Copy).caption("Добавить в список"),
-        ))
+        .drop_policy(
+            DragDropPolicy::new().storage_items(
+                DragDropAction::new(DragDropOperation::Copy).caption(tr().add_to_list),
+            ),
+        )
         .on_drag_enter(context.callback(|kind| Message::DragOver(kind == DragKind::StorageItems)))
         .on_drag_leave(context.message(Message::DragOver(false)))
         .on_drop(context.callback(Message::Dropped))
         .content(Grid::new().children(layers));
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
-        .children((TitleBar::new().title(TITLE), surface))
+        .children((TitleBar::new().title(tr().title), surface))
         .into()
 }
 
@@ -76,7 +78,7 @@ fn drop_hint() -> View {
         .is_hit_test_visible(false)
         .content(
             TextBlock::new()
-                .text("Отпустите, чтобы добавить файлы и папки")
+                .text(tr().drop_hint)
                 .font_size(22.0)
                 .horizontal_alignment(HorizontalAlignment::Center)
                 .vertical_alignment(VerticalAlignment::Center),
@@ -107,8 +109,8 @@ fn preview(app: &Optimizer, context: &Context) -> View {
         format!(
             "{} · {} ({})",
             app.settings.format.label(),
-            file_size(done.size),
-            change(done.original_size, done.size)
+            tr().file_size(done.size),
+            tr().change(done.original_size, done.size)
         )
     });
     View::component::<Viewer>(ViewerInput {
@@ -120,7 +122,7 @@ fn preview(app: &Optimizer, context: &Context) -> View {
             .result
             .clone()
             .filter(|_| !result_label.is_empty()),
-        original_label: format!("Оригинал · {}", file_size(item.size)),
+        original_label: format!("{} · {}", tr().original, tr().file_size(item.size)),
         result_label,
         busy: item.is_pending() || app.preview.original.is_none(),
     })
@@ -130,7 +132,7 @@ fn empty(app: &Optimizer, context: &Context) -> View {
     if app.scanning > 0 {
         return centered((
             ProgressRing::new().is_active(true),
-            TextBlock::new().text("Поиск изображений…"),
+            TextBlock::new().text(tr().searching),
         ));
     }
     centered((
@@ -139,7 +141,7 @@ fn empty(app: &Optimizer, context: &Context) -> View {
             .font_size(48.0)
             .opacity(0.6),
         TextBlock::new()
-            .text("Перетащите сюда изображения или папки")
+            .text(tr().drop_here)
             .font_size(20.0)
             .text_alignment(TextAlignment::Center),
         muted("PNG, JPG, WebP, GIF, HEIC, HEIF").text_alignment(TextAlignment::Center),
@@ -150,10 +152,10 @@ fn empty(app: &Optimizer, context: &Context) -> View {
             .children((
                 Button::new()
                     .style(ButtonStyle::Accent)
-                    .content("Выбрать файлы")
+                    .content(tr().choose_files)
                     .on_click(context.message(Message::Pick(Pick::Files))),
                 Button::new()
-                    .content("Выбрать папку")
+                    .content(tr().choose_folder)
                     .on_click(context.message(Message::Pick(Pick::Folders))),
             )),
     ))
@@ -216,15 +218,15 @@ fn files(app: &Optimizer, context: &Context) -> Border {
                 .orientation(Orientation::Horizontal)
                 .spacing(8.0)
                 .children((
-                    icon_button("\u{E710}", "Файлы", Message::Pick(Pick::Files)),
-                    icon_button("\u{E8F4}", "Папка", Message::Pick(Pick::Folders)),
+                    icon_button("\u{E710}", tr().files, Message::Pick(Pick::Files)),
+                    icon_button("\u{E8F4}", tr().folder, Message::Pick(Pick::Folders)),
                 )),
             summary(app).grid_column(1),
             Button::new()
                 .grid_column(2)
                 .is_enabled(!app.items.is_empty())
                 .on_click(context.message(Message::Clear))
-                .content("Очистить"),
+                .content(tr().clear),
         ));
 
     let items = Rc::new(app.items.clone());
@@ -277,16 +279,18 @@ fn summary(app: &Optimizer) -> TextBlock {
     let total = app.items.len();
     let mut text = match (total, done) {
         (0, _) => String::new(),
-        (_, 0) => format!("Файлов: {total}"),
+        (_, 0) => fill(tr().file_count, &[("total", &total)]),
         _ => format!(
-            "Готово {done} из {total}  ·  {} → {}  ({})",
-            file_size(before),
-            file_size(after),
-            change(before, after)
+            "{}  ·  {} → {}  ({})",
+            fill(tr().done_count, &[("done", &done), ("total", &total)]),
+            tr().file_size(before),
+            tr().file_size(after),
+            tr().change(before, after)
         ),
     };
     if failed > 0 {
-        text.push_str(&format!("  ·  ошибок: {failed}"));
+        text.push_str("  ·  ");
+        text.push_str(&fill(tr().error_count, &[("failed", &failed)]));
     }
     TextBlock::new()
         .text(text)
@@ -307,7 +311,7 @@ fn progress(app: &Optimizer) -> ProgressBar {
         } else {
             0.0
         })
-        .automation_name("Ход сжатия")
+        .automation_name(tr().progress)
 }
 
 // ---------------------------------------------------------------- параметры
@@ -336,9 +340,9 @@ fn parameters(app: &Optimizer, context: &Context) -> Grid {
             .is_enabled(ready > 0 && !app.saving)
             .on_click(context.message(Message::Save(true)))
             .content(if ready > 0 {
-                format!("Сохранить все ({ready})")
+                format!("{} ({ready})", tr().save_all)
             } else {
-                "Сохранить все".into()
+                tr().save_all.into()
             })
             .into(),
     );
@@ -347,7 +351,7 @@ fn parameters(app: &Optimizer, context: &Context) -> Grid {
             .horizontal_alignment(HorizontalAlignment::Stretch)
             .is_enabled(selected_ready && !app.saving)
             .on_click(context.message(Message::Save(false)))
-            .content("Сохранить выбранный")
+            .content(tr().save_selected)
             .into(),
     );
     Grid::new()
@@ -373,7 +377,7 @@ fn notice_bar(notice: &Notice, context: &Context) -> View {
             .children((
                 bar,
                 HyperlinkButton::new()
-                    .content("Показать в папке")
+                    .content(tr().show_in_folder)
                     .on_click(context.message(Message::Reveal(folder.clone()))),
             ))
             .into(),
@@ -407,16 +411,16 @@ fn format_section(app: &Optimizer, context: &Context) -> View {
             .into()
     });
     section(
-        "Формат результата",
+        tr().format,
         vec![
             StackPanel::new()
                 .orientation(Orientation::Horizontal)
                 .children(choices)
                 .into(),
             hint(match app.settings.format {
-                OutputFormat::Png => "Для графики, логотипов и снимков экрана",
-                OutputFormat::Jpeg => "Для фотографий, открывается везде",
-                OutputFormat::WebP => "Для сайтов: прозрачность и анимация",
+                OutputFormat::Png => tr().format_png,
+                OutputFormat::Jpeg => tr().format_jpg,
+                OutputFormat::WebP => tr().format_webp,
             }),
         ],
     )
@@ -432,15 +436,15 @@ fn quality_section(app: &Optimizer, context: &Context) -> View {
     let mut children: Vec<View> = vec![
         ComboBox::new()
             .items_source([
-                "Максимальное",
-                "Оптимальное (рекомендуется)",
-                "Сильное сжатие",
-                "Вручную",
+                tr().quality_maximum,
+                tr().quality_optimal,
+                tr().quality_strong,
+                tr().quality_manual,
             ])
             .selected_index(selected)
             .on_selection_changed(context.callback(Message::Quality))
             .horizontal_alignment(HorizontalAlignment::Stretch)
-            .automation_name("Качество")
+            .automation_name(tr().quality)
             .into(),
     ];
     if !settings.auto {
@@ -450,55 +454,45 @@ fn quality_section(app: &Optimizer, context: &Context) -> View {
                 .maximum(100.0)
                 .step_frequency(1.0)
                 .value(f64::from(settings.manual))
-                .header(format!("Качество: {}", settings.manual))
+                .header(fill(tr().quality_value, &[("value", &settings.manual)]))
                 .on_value_changed(context.callback(Message::Manual))
                 .into(),
         );
     }
     children.push(hint(match (settings.auto, settings.level) {
-        (true, AutoLevel::Maximum) => {
-            "Отличий нет даже при увеличении. Файлы крупнее, чем в оптимальном режиме."
-        }
-        (true, AutoLevel::Optimal) => {
-            "Для каждого файла подбирается наименьший размер, при котором в масштабе 100% отличий не видно."
-        }
-        (true, AutoLevel::Strong) => "Наименьшие файлы; вблизи заметны небольшие отличия.",
-        (false, _) if settings.format == OutputFormat::Jpeg => {
-            "Одинаковое качество для всех файлов."
-        }
-        (false, _) => "Одинаковое качество для всех файлов; 100 — без потерь.",
+        (true, AutoLevel::Maximum) => tr().hint_maximum,
+        (true, AutoLevel::Optimal) => tr().hint_optimal,
+        (true, AutoLevel::Strong) => tr().hint_strong,
+        (false, _) if settings.format == OutputFormat::Jpeg => tr().hint_manual,
+        (false, _) => tr().hint_manual_lossless,
     }));
     children.push(
         ToggleSwitch::new()
             .is_on(settings.keep_exif)
-            .header("Сохранять EXIF")
-            .on_content("Дата, камера, координаты")
-            .off_content("Метаданные удаляются")
+            .header(tr().keep_exif)
+            .on_content(tr().exif_kept)
+            .off_content(tr().exif_removed)
             .on_toggled(context.callback(Message::KeepExif))
             .into(),
     );
-    section("Качество", children)
+    section(tr().quality, children)
 }
 
 fn save_section(app: &Optimizer, context: &Context) -> View {
     let save = &app.settings.save;
     let mut children: Vec<View> = vec![
         ComboBox::new()
-            .items_source([
-                "Рядом с оригиналом",
-                "В отдельную папку",
-                "В папку с сохранением структуры",
-            ])
+            .items_source([tr().save_beside, tr().save_folder, tr().save_tree])
             .selected_index(SaveMode::ALL.iter().position(|mode| *mode == save.mode))
             .on_selection_changed(context.callback(Message::Mode))
             .horizontal_alignment(HorizontalAlignment::Stretch)
-            .automation_name("Куда сохранять")
+            .automation_name(tr().save_to)
             .into(),
     ];
     if save.mode == SaveMode::Beside {
         children.push(
             TextBox::new()
-                .header("Добавить к имени файла")
+                .header(tr().suffix)
                 .text(&save.suffix)
                 .on_text_changed(
                     context.callback(|text: Rc<str>| Message::Suffix(text.to_string())),
@@ -513,14 +507,12 @@ fn save_section(app: &Optimizer, context: &Context) -> View {
                 .column_spacing(8.0)
                 .children((
                     TextBlock::new()
-                        .text(folder.map_or("Папка не выбрана".into(), |f| {
-                            f.to_string_lossy()
-                        }))
+                        .text(folder.map_or(tr().no_folder.into(), |f| f.to_string_lossy()))
                         .text_wrapping(TextWrapping::Wrap)
                         .vertical_alignment(VerticalAlignment::Center),
                     Button::new()
                         .grid_column(1)
-                        .content("Выбрать")
+                        .content(tr().choose)
                         .on_click(context.message(Message::Pick(Pick::OutputFolder))),
                 ))
                 .into(),
@@ -529,27 +521,33 @@ fn save_section(app: &Optimizer, context: &Context) -> View {
     children.push(
         CheckBox::new()
             .is_checked(save.overwrite)
-            .content("Заменять существующие файлы")
+            .content(tr().overwrite)
             .on_is_checked_changed(
                 context.callback(|on: Option<bool>| Message::Overwrite(on == Some(true))),
             )
             .into(),
     );
-    children.push(hint("Оригиналы никогда не заменяются."));
-    section("Сохранение", children)
+    children.push(hint(tr().originals_safe));
+    section(tr().saving, children)
 }
 
 fn performance_section(app: &Optimizer, context: &Context) -> View {
     let available = cpu_threads();
     section(
-        "Производительность",
+        tr().performance,
         vec![
             Slider::new()
                 .minimum(1.0)
                 .maximum(available.max(2) as f64)
                 .step_frequency(1.0)
                 .value(app.settings.threads as f64)
-                .header(format!("Потоков: {} из {available}", app.settings.threads))
+                .header(fill(
+                    tr().threads,
+                    &[
+                        ("threads", &app.settings.threads),
+                        ("available", &available),
+                    ],
+                ))
                 .on_value_changed(context.callback(Message::Threads))
                 .is_enabled(available > 1)
                 .into(),
@@ -570,56 +568,4 @@ fn card(content: impl Into<View>) -> Border {
 
 pub fn muted(text: impl AsRef<str>) -> TextBlock {
     TextBlock::new().text(text).font_size(12.0).opacity(0.72)
-}
-
-pub fn file_size(bytes: u64) -> String {
-    let kilobytes = bytes as f64 / 1024.0;
-    let text = if bytes < 1024 {
-        format!("{bytes} Б")
-    } else if kilobytes < 99.95 {
-        format!("{kilobytes:.1} КБ")
-    } else if kilobytes < 1023.5 {
-        format!("{kilobytes:.0} КБ")
-    } else if kilobytes < 1023.5 * 1024.0 {
-        format!("{:.2} МБ", kilobytes / 1024.0)
-    } else {
-        format!("{:.2} ГБ", kilobytes / 1024.0 / 1024.0)
-    };
-    text.replace('.', ",")
-}
-
-/// На сколько процентов изменился размер.
-pub fn change(before: u64, after: u64) -> String {
-    if before == 0 || before == after {
-        return "0%".into();
-    }
-    let percent = (after as f64 / before as f64 - 1.0) * 100.0;
-    let text = if percent.abs() < 9.95 {
-        format!("{:.1}%", percent.abs())
-    } else {
-        format!("{:.0}%", percent.abs())
-    };
-    let sign = if percent < 0.0 { "−" } else { "+" };
-    format!("{sign}{}", text.replace('.', ","))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sizes_are_readable() {
-        assert_eq!(file_size(512), "512 Б");
-        assert_eq!(file_size(1536), "1,5 КБ");
-        assert_eq!(file_size(300 * 1024), "300 КБ");
-        assert_eq!(file_size(5 * 1024 * 1024 / 2), "2,50 МБ");
-    }
-
-    #[test]
-    fn change_is_signed() {
-        assert_eq!(change(1000, 280), "−72%");
-        assert_eq!(change(1000, 950), "−5,0%");
-        assert_eq!(change(1000, 1200), "+20%");
-        assert_eq!(change(0, 10), "0%");
-    }
 }

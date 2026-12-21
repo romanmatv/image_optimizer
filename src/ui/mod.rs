@@ -12,6 +12,7 @@ use image_optimizer::core::engine::{Engine, Event, FileId, Finished, Job, TempDi
 use image_optimizer::core::output::{self, Found, SaveItem};
 use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, Settings, cpu_threads};
 use image_optimizer::core::{Error, decode};
+use image_optimizer::i18n::{fill, tr};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -161,7 +162,7 @@ fn new_engine(threads: usize, temp: &Arc<TempDir>, context: &Context) -> Engine 
 
 fn load_frame(path: &Path) -> Result<Arc<Frame>, String> {
     std::fs::read(path)
-        .map_err(|e| Error::new("Не удалось открыть файл", e))
+        .map_err(|e| Error::new(tr().open_failed, e))
         .and_then(|bytes| decode::decode(&bytes))
         .map(|decoded| Arc::new(Frame::new(decoded.pixels)))
         .map_err(|e| e.to_string())
@@ -228,10 +229,7 @@ impl Optimizer {
             }
         }
         if total == 0 {
-            self.notify(
-                InfoBarSeverity::Warning,
-                "Подходящих изображений не найдено",
-            );
+            self.notify(InfoBarSeverity::Warning, tr().nothing_found);
             return;
         }
         self.list_revision += 1;
@@ -489,13 +487,16 @@ impl Optimizer {
         self.notice = Some(if failed == 0 {
             Notice {
                 severity: InfoBarSeverity::Success,
-                text: format!("Сохранено файлов: {count}"),
+                text: fill(tr().saved_count, &[("count", &count)]),
                 folder,
             }
         } else {
             Notice {
                 severity: InfoBarSeverity::Error,
-                text: format!("Сохранено: {count}, не удалось: {failed}. {reason}"),
+                text: fill(
+                    tr().saved_partly,
+                    &[("count", &count), ("failed", &failed), ("reason", &reason)],
+                ),
                 folder,
             }
         });

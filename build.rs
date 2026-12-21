@@ -3,8 +3,8 @@ fn main() {
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
         winresource::WindowsResource::new()
             .set_icon("app.ico")
-            .set("ProductName", "Компрессор изображений")
-            .set("FileDescription", "Компрессор изображений")
+            .set("ProductName", "Image Compressor")
+            .set("FileDescription", "Image Compressor")
             .compile()
             .expect("не удалось встроить ресурсы приложения");
     }

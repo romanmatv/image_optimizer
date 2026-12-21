@@ -2,6 +2,7 @@
 
 use super::settings::OutputFormat;
 use super::{Error, Result};
+use crate::i18n::tr;
 use img_parts::jpeg::{Jpeg, markers};
 use img_parts::png::Png;
 use img_parts::webp::WebP;
@@ -132,7 +133,7 @@ fn orientation_exif(orientation: u8) -> Vec<u8> {
 }
 
 fn container_error(error: impl std::fmt::Display) -> Error {
-    Error::new("Не удалось записать метаданные", error)
+    Error::new(tr().metadata_failed, error)
 }
 
 /// Записывает EXIF в готовый файл. `Ok(None)` — блок не помещается в этот формат.

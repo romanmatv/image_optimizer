@@ -2,6 +2,7 @@
 
 use super::settings::{SaveMode, SaveSettings};
 use super::{Error, Result};
+use crate::i18n::tr;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -43,7 +44,7 @@ pub fn plan(
     let target = match (settings.mode, &settings.folder) {
         (SaveMode::Beside, _) => None,
         (_, Some(folder)) => Some(folder),
-        (_, None) => return Err(Error::Message("Не выбрана папка для сохранения".into())),
+        (_, None) => return Err(Error::Message(tr().no_output_folder.into())),
     };
     let originals: HashSet<String> = originals.iter().map(|path| key(path)).collect();
     let mut taken = HashSet::new();
@@ -89,7 +90,7 @@ pub fn sanitize(suffix: &str) -> String {
 
 /// Копирует результат через временный файл, чтобы сбой не оставил обрезанную картинку.
 pub fn write(from: &Path, to: &Path) -> Result<()> {
-    let fail = |error: std::io::Error| Error::new("Не удалось сохранить файл", error);
+    let fail = |error: std::io::Error| Error::new(tr().save_failed, error);
     if let Some(directory) = to.parent() {
         std::fs::create_dir_all(directory).map_err(fail)?;
     }

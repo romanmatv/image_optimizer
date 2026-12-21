@@ -24,7 +24,7 @@ impl Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Cancelled => f.write_str("отменено"),
+            Self::Cancelled => f.write_str(crate::i18n::tr().cancelled),
             Self::Message(text) => f.write_str(text),
         }
     }

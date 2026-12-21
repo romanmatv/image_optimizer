@@ -1,6 +1,7 @@
 //! Обёртки над кодировщиками: mozjpeg, libwebp, imagequant и oxipng.
 
 use super::{Error, Pixels, Result};
+use crate::i18n::tr;
 use libwebp_sys::*;
 use rayon::prelude::*;
 use std::ffi::c_int;
@@ -11,7 +12,7 @@ const PNG_DISPLAY_CHUNKS: [[u8; 4]; 9] = [
 ];
 
 fn encode_error(error: impl std::fmt::Display) -> Error {
-    Error::new("Не удалось сжать изображение", error)
+    Error::new(tr().encode_failed, error)
 }
 
 // ---------------------------------------------------------------- JPEG
@@ -42,9 +43,7 @@ pub fn jpeg(
     draft: bool,
 ) -> Result<Vec<u8>> {
     if size.0 > 65_500 || size.1 > 65_500 {
-        return Err(Error::Message(
-            "JPG не поддерживает стороны больше 65500 пикселей".into(),
-        ));
+        return Err(Error::Message(tr().jpg_limit.into()));
     }
     let mut encoder = mozjpeg::Compress::new(mozjpeg::ColorSpace::JCS_RGB);
     encoder.set_size(size.0, size.1);
@@ -97,7 +96,7 @@ fn webp_config(mode: WebpMode, method: c_int) -> Result<WebPConfig> {
         if ok && WebPValidateConfig(&config) != 0 {
             Ok(config)
         } else {
-            Err(encode_error("неверные параметры WebP"))
+            Err(encode_error(tr().webp_settings))
         }
     }
 }
@@ -108,16 +107,14 @@ impl Picture {
     fn new(pixels: &Pixels) -> Result<Self> {
         if pixels.width > WEBP_MAX_DIMENSION as usize || pixels.height > WEBP_MAX_DIMENSION as usize
         {
-            return Err(Error::Message(
-                "WebP не поддерживает стороны больше 16383 пикселей".into(),
-            ));
+            return Err(Error::Message(tr().webp_limit.into()));
         }
         // SAFETY: WebPPictureImportRGBA читает height строк по width*4 байт — ровно столько
         // содержит Pixels; память картинки освобождает Drop.
         unsafe {
             let mut picture = Self(std::mem::zeroed());
             if WebPPictureInitInternal(&mut picture.0, WEBP_ENCODER_ABI_VERSION as c_int) == 0 {
-                return Err(encode_error("несовместимая версия libwebp"));
+                return Err(encode_error(tr().webp_version));
             }
             picture.0.width = pixels.width as c_int;
             picture.0.height = pixels.height as c_int;
@@ -128,7 +125,7 @@ impl Picture {
                 (pixels.width * 4) as c_int,
             ) == 0
             {
-                return Err(encode_error("недостаточно памяти"));
+                return Err(encode_error(tr().out_of_memory));
             }
             Ok(picture)
         }
@@ -186,7 +183,7 @@ impl WebpAnimation {
             )
         };
         if raw.is_null() {
-            return Err(encode_error("неподдерживаемый размер анимации"));
+            return Err(encode_error(tr().animation_size));
         }
         Ok(Self {
             raw,
@@ -202,7 +199,8 @@ impl WebpAnimation {
             WebPAnimEncoderAdd(self.raw, &mut picture.0, self.timestamp, &self.config) != 0
         };
         self.timestamp = self.timestamp.saturating_add(duration_ms as c_int);
-        ok.then_some(()).ok_or_else(|| encode_error("ошибка кадра"))
+        ok.then_some(())
+            .ok_or_else(|| encode_error(tr().frame_failed))
     }
 
     pub fn finish(self) -> Result<Vec<u8>> {
@@ -219,7 +217,7 @@ impl WebpAnimation {
             let bytes = if ok {
                 Ok(std::slice::from_raw_parts(data.bytes, data.size).to_vec())
             } else {
-                Err(encode_error("не удалось собрать анимацию"))
+                Err(encode_error(tr().animation_failed))
             };
             WebPFree(data.bytes.cast_mut().cast());
             bytes

@@ -1,7 +1,8 @@
 //! Строка списка файлов.
 
-use super::layout::{change, file_size, muted};
+use super::layout::muted;
 use super::{Item, Message, Status};
+use image_optimizer::i18n::tr;
 use std::rc::Rc;
 use windows_reactor::*;
 
@@ -58,9 +59,9 @@ impl Component for Row {
             });
 
         let (detail, sizes, percent) = match &item.status {
-            Status::Waiting => ("В очереди".to_string(), file_size(item.size), None),
-            Status::Working => ("Сжатие…".to_string(), file_size(item.size), None),
-            Status::Failed(error) => (error.clone(), file_size(item.size), None),
+            Status::Waiting => (tr().waiting.to_string(), tr().file_size(item.size), None),
+            Status::Working => (tr().working.to_string(), tr().file_size(item.size), None),
+            Status::Failed(error) => (error.clone(), tr().file_size(item.size), None),
             Status::Done(done) => {
                 let info = &done.info;
                 let mut detail = format!(
@@ -78,8 +79,8 @@ impl Component for Row {
                     detail,
                     format!(
                         "{} → {}",
-                        file_size(done.original_size),
-                        file_size(done.size)
+                        tr().file_size(done.original_size),
+                        tr().file_size(done.size)
                     ),
                     Some((done.original_size, done.size)),
                 )
@@ -106,7 +107,7 @@ impl Component for Row {
             ));
         let outcome: View = match percent {
             Some((before, after)) => TextBlock::new()
-                .text(change(before, after))
+                .text(tr().change(before, after))
                 .font_size(16.0)
                 .font_weight(FontWeight::SEMI_BOLD)
                 .foreground(if after > before {
@@ -145,7 +146,7 @@ impl Component for Row {
                     .glyph(if input.saved { "\u{E74E}" } else { "" })
                     .font_size(14.0)
                     .opacity(0.7)
-                    .automation_name(if input.saved { "Сохранён" } else { "" })
+                    .automation_name(if input.saved { tr().saved } else { "" })
                     .grid_column(3),
                 Border::new().grid_column(4).content(outcome),
             ));
@@ -174,7 +175,7 @@ impl Component for Row {
                     .grid_column(1)
                     .style(ButtonStyle::Subtle)
                     .vertical_alignment(VerticalAlignment::Center)
-                    .automation_name("Убрать из списка")
+                    .automation_name(tr().remove)
                     .on_click(move || remove.call(Message::Remove(id)))
                     .content(FontIcon::new().glyph("\u{E711}").font_size(12.0)),
             ))

@@ -9,6 +9,7 @@
 //! балл за весь кадр усреднил бы дефект на небольшом участке.
 
 use super::{Error, Pixels, Result};
+use crate::i18n::tr;
 use fast_ssim2::{PixelFormat, PixelView, Ssimulacra2Reference};
 use rayon::prelude::*;
 
@@ -30,7 +31,7 @@ pub struct Sample {
 }
 
 fn metric_error(error: impl std::fmt::Display) -> Error {
-    Error::new("Не удалось оценить качество", error)
+    Error::new(tr().metric_failed, error)
 }
 
 fn view(rgb: &[u8], width: usize, height: usize) -> Result<PixelView<'_>> {
@@ -99,7 +100,7 @@ impl Sample {
     /// Балл сжатой мозаики: 100 — без отличий.
     pub fn score(&self, mosaic: &Pixels) -> Result<f64> {
         if (mosaic.width, mosaic.height) != (self.mosaic.width, self.mosaic.height) {
-            return Err(metric_error("размер изображения изменился"));
+            return Err(metric_error(tr().size_changed));
         }
         let rgb = mosaic.to_rgb_over(BACKGROUND);
         let scores: Vec<f64> = rgb

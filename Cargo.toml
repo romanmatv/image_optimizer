@@ -1,6 +1,6 @@
 [package]
 name = "image_optimizer"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.95"
 description = "Компрессор изображений: PNG, JPEG, WebP, GIF, HEIC/HEIF → PNG, JPEG, WebP"
@@ -19,6 +19,7 @@ windows-reactor = "0.101"
 windows-canvas = { version = "0.101", features = ["reactor"] }
 windows = { version = "0.101", features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Graphics_Direct2D",
     "Win32_Graphics_Direct2D_Common",
     "Win32_Graphics_Dxgi_Common",

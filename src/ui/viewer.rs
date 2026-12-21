@@ -3,6 +3,7 @@
 use super::camera::Camera;
 use super::wheel::Wheel;
 use image_optimizer::core::{Pixels, encode};
+use image_optimizer::i18n::tr;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -422,7 +423,7 @@ impl Component for Viewer {
                     .horizontal_alignment(HorizontalAlignment::Center)
                     .vertical_alignment(VerticalAlignment::Center)
                     .is_hit_test_visible(false)
-                    .automation_name("Обработка")
+                    .automation_name(tr().processing)
                     .into(),
             );
         }
@@ -440,20 +441,20 @@ impl Component for Viewer {
             .horizontal_alignment(HorizontalAlignment::Center)
             .spacing(4.0)
             .children((
-                button("\u{E71F}", "Уменьшить", ViewerMessage::Zoom(0.8)),
+                button("\u{E71F}", tr().zoom_out, ViewerMessage::Zoom(0.8)),
                 TextBlock::new()
                     .text(format!("{:.0}%", camera.zoom() * 100.0))
                     .width(48.0)
                     .text_alignment(TextAlignment::Center)
                     .vertical_alignment(VerticalAlignment::Center),
-                button("\u{E8A3}", "Увеличить", ViewerMessage::Zoom(1.25)),
+                button("\u{E8A3}", tr().zoom_in, ViewerMessage::Zoom(1.25)),
                 Button::new()
                     .style(ButtonStyle::Subtle)
                     .content("100%")
                     .on_click(context.message(ViewerMessage::Actual)),
                 Button::new()
                     .style(ButtonStyle::Subtle)
-                    .content("Вписать")
+                    .content(tr().fit)
                     .on_click(context.message(ViewerMessage::Fit)),
             ));
         Grid::new()

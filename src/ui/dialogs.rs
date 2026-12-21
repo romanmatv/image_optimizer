@@ -1,6 +1,7 @@
 //! Системные диалоги выбора файлов и папок.
 
 use image_optimizer::core::decode::INPUT_EXTENSIONS;
+use image_optimizer::i18n::tr;
 use std::path::PathBuf;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{
@@ -12,7 +13,7 @@ use windows::Win32::UI::Shell::{
     FOS_ALLOWMULTISELECT, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog,
     SIGDN_FILESYSPATH,
 };
-use windows::core::{HSTRING, PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pick {
@@ -43,8 +44,9 @@ pub fn open(pick: Pick, owner: isize, done: impl FnOnce(Vec<PathBuf>) + Send + '
 unsafe fn show(pick: Pick, owner: HWND) -> windows::core::Result<Vec<PathBuf>> {
     let patterns: Vec<String> = INPUT_EXTENSIONS.iter().map(|e| format!("*.{e}")).collect();
     let patterns = HSTRING::from(patterns.join(";"));
+    let name = HSTRING::from(tr().dialog_filter);
     let filter = [COMDLG_FILTERSPEC {
-        pszName: w!("Изображения"),
+        pszName: PCWSTR(name.as_ptr()),
         pszSpec: PCWSTR(patterns.as_ptr()),
     }];
     unsafe {
@@ -55,15 +57,15 @@ unsafe fn show(pick: Pick, owner: HWND) -> windows::core::Result<Vec<PathBuf>> {
             Pick::Files => {
                 options |= FOS_ALLOWMULTISELECT;
                 dialog.SetFileTypes(&filter)?;
-                dialog.SetTitle(w!("Добавить изображения"))?;
+                dialog.SetTitle(&HSTRING::from(tr().dialog_files))?;
             }
             Pick::Folders => {
                 options |= FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT;
-                dialog.SetTitle(w!("Добавить папки с изображениями"))?;
+                dialog.SetTitle(&HSTRING::from(tr().dialog_folders))?;
             }
             Pick::OutputFolder => {
                 options |= FOS_PICKFOLDERS;
-                dialog.SetTitle(w!("Папка для сжатых изображений"))?;
+                dialog.SetTitle(&HSTRING::from(tr().dialog_output))?;
             }
         }
         dialog.SetOptions(options)?;
