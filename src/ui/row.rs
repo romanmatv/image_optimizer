@@ -12,6 +12,8 @@ pub struct RowInput {
     pub selected: bool,
     /// Файл сохранён с текущими параметрами.
     pub saved: bool,
+    /// Код языка: строка перерисовывается при его смене.
+    pub language: &'static str,
     pub send: Callback<Message>,
 }
 
@@ -20,6 +22,7 @@ impl PartialEq for RowInput {
         Rc::ptr_eq(&self.item, &other.item)
             && self.selected == other.selected
             && self.saved == other.saved
+            && self.language == other.language
             && self.send == other.send
     }
 }
@@ -73,7 +76,7 @@ impl Component for Row {
                 );
                 for note in &info.notes {
                     detail.push_str(" · ");
-                    detail.push_str(note);
+                    detail.push_str(note.text());
                 }
                 (
                     detail,

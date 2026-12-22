@@ -3,11 +3,10 @@
 use image::{ExtendedColorType, ImageEncoder};
 use image_optimizer::core::decode::{self, InputFormat};
 use image_optimizer::core::encode::{self, Chroma, WebpMode};
-use image_optimizer::core::optimize::{Optimized, optimize};
+use image_optimizer::core::optimize::{Note, Optimized, optimize};
 use image_optimizer::core::quality::Sample;
 use image_optimizer::core::settings::{AutoLevel, CompressSettings, OutputFormat, Quality};
 use image_optimizer::core::{Error, Pixels, metadata};
-use image_optimizer::i18n::tr;
 
 const AUTO: Quality = Quality::Auto(AutoLevel::Optimal);
 
@@ -238,7 +237,7 @@ fn transparency_survives_and_becomes_white_in_jpeg() {
         assert_eq!(middle[3], 255, "{format:?}");
     }
     let result = run(&source, OutputFormat::Jpeg, AUTO, false);
-    assert_eq!(result.notes, [tr().note_transparency]);
+    assert_eq!(result.notes, [Note::Transparency]);
     let output = decode::decode(&result.bytes).unwrap();
     assert!(output.pixels.data[..3].iter().all(|&c| c > 250));
 }
@@ -332,7 +331,7 @@ fn animation_is_kept_in_webp_only() {
     assert_eq!(loops, 0);
 
     let result = run(&source, OutputFormat::Png, AUTO, false);
-    assert_eq!(result.notes, [tr().note_animation]);
+    assert_eq!(result.notes, [Note::Animation]);
 }
 
 #[test]

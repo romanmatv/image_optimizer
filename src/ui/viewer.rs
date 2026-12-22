@@ -73,6 +73,9 @@ pub struct ViewerInput {
     pub original_label: String,
     pub result_label: String,
     pub busy: bool,
+    /// Код языка: подписи перерисовываются при его смене.
+    #[expect(dead_code, reason = "нужен только для сравнения входных данных")]
+    pub language: &'static str,
 }
 
 impl PartialEq for ViewerInput {

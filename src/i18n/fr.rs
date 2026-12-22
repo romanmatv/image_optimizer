@@ -17,6 +17,11 @@ pub static STRINGS: Strings = Strings {
     zoom_out: "Zoom arrière",
     zoom_in: "Zoom avant",
     fit: "Ajuster",
+    theme: "Thème",
+    language: "Langue",
+    as_in_windows: "Comme dans Windows",
+    theme_light: "Clair",
+    theme_dark: "Sombre",
 
     files: "Fichiers",
     folder: "Dossier",

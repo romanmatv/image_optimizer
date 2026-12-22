@@ -4,8 +4,8 @@ use super::dialogs::Pick;
 use super::row::{Row, RowInput};
 use super::viewer::{Viewer, ViewerInput};
 use super::{Message, Notice, Optimizer, Status};
-use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, cpu_threads};
-use image_optimizer::i18n::{fill, tr};
+use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, Theme, cpu_threads};
+use image_optimizer::i18n::{self, fill, tr};
 use std::rc::Rc;
 use windows_reactor::*;
 
@@ -16,6 +16,11 @@ type Context = ViewContext<Optimizer>;
 pub fn window(app: &Optimizer, context: &mut Context) -> View {
     let mut visuals = WindowVisuals::new()
         .backdrop(SystemBackdrop::Mica)
+        .theme(match app.settings.theme {
+            Theme::System => WindowTheme::System,
+            Theme::Light => WindowTheme::Light,
+            Theme::Dark => WindowTheme::Dark,
+        })
         .client_size(1240.0, 800.0)
         .constraints(WindowConstraints {
             min_width: Some(860.0),
@@ -63,8 +68,96 @@ pub fn window(app: &Optimizer, context: &mut Context) -> View {
         .content(Grid::new().children(layers));
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
-        .children((TitleBar::new().title(tr().title), surface))
+        .children((
+            TitleBar::new()
+                .title(tr().title)
+                // Системные кнопки той же высоты, что и заголовок с содержимым.
+                .preferred_height(WindowTitleBarHeight::Tall)
+                .right_header(appearance(app, context)),
+            surface,
+        ))
         .into()
+}
+
+/// Переключатели темы и языка слева от системных кнопок окна.
+fn appearance(app: &Optimizer, context: &Context) -> StackPanel {
+    let theme = app.settings.theme;
+    let themes = [
+        (Theme::System, tr().as_in_windows),
+        (Theme::Light, tr().theme_light),
+        (Theme::Dark, tr().theme_dark),
+    ]
+    .map(|(value, label)| (label, value == theme, Message::Theme(value)));
+    let glyph = match theme {
+        Theme::System => "\u{E793}",
+        Theme::Light => "\u{E706}",
+        Theme::Dark => "\u{E708}",
+    };
+
+    let chosen = app.settings.language.as_deref();
+    let languages = std::iter::once((
+        tr().as_in_windows,
+        chosen.is_none(),
+        Message::Language(None),
+    ))
+    .chain(i18n::LANGUAGES.iter().map(|language| {
+        let code = Some(language.code);
+        (language.name, chosen == code, Message::Language(code))
+    }));
+
+    let button = |name: &str, content: View, menu: Menu| {
+        Button::new()
+            .style(ButtonStyle::Subtle)
+            .height(28.0)
+            .min_width(40.0)
+            .padding(Thickness::xy(8.0, 0.0))
+            .automation_name(name)
+            .content(content)
+            .menu(menu)
+            .tooltip(name)
+    };
+    StackPanel::new()
+        .orientation(Orientation::Horizontal)
+        .vertical_alignment(VerticalAlignment::Center)
+        .spacing(4.0)
+        .children((
+            button(
+                tr().theme,
+                FontIcon::new().glyph(glyph).font_size(14.0).into(),
+                choice_menu(themes, context),
+            ),
+            button(
+                tr().language,
+                TextBlock::new()
+                    .text(i18n::language().code.to_uppercase())
+                    .font_size(12.0)
+                    .into(),
+                choice_menu(languages, context),
+            ),
+        ))
+}
+
+/// Меню выбора одного из вариантов: подпись, отмечен ли, сообщение.
+fn choice_menu<'a>(
+    choices: impl IntoIterator<Item = (&'a str, bool, Message)>,
+    context: &Context,
+) -> Menu {
+    let (items, messages): (Vec<_>, Vec<_>) = choices
+        .into_iter()
+        .enumerate()
+        .map(|(index, (label, checked, message))| {
+            // У пунктов меню нет собственной отметки; пробелы держат подписи на одной линии.
+            let mark = if checked { "✓" } else { "\u{2003}" };
+            let item = MenuItem::item(index, format!("{mark}\u{2002}{label}"));
+            (item, (Key::from(index), message))
+        })
+        .unzip();
+    let send = context.forward();
+    Menu::new(items, move |key: Key| {
+        if let Some((_, message)) = messages.iter().find(|(own, _)| *own == key) {
+            send.call(message.clone());
+        }
+    })
 }
 
 fn drop_hint() -> View {
@@ -125,6 +218,7 @@ fn preview(app: &Optimizer, context: &Context) -> View {
         original_label: format!("{} · {}", tr().original, tr().file_size(item.size)),
         result_label,
         busy: item.is_pending() || app.preview.original.is_none(),
+        language: i18n::language().code,
     })
 }
 
@@ -244,6 +338,7 @@ fn files(app: &Optimizer, context: &Context) -> Border {
                 saved: item.finished().is_some()
                     && item.saved.as_ref().is_some_and(|(_, r)| *r == revision),
                 item,
+                language: i18n::language().code,
                 send: send.clone(),
             })
         },

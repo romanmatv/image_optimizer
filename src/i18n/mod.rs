@@ -1,4 +1,4 @@
-//! Тексты интерфейса и сообщений на языке системы.
+//! Тексты интерфейса и сообщений на языке системы или выбранном пользователем.
 //!
 //! Каждый язык — отдельный файл с заполненной структурой `Strings`: пропущенный перевод
 //! не даст программе собраться. Подстановки записываются как `{имя}`, см. `fill`.
@@ -14,7 +14,7 @@ mod pl;
 mod ru;
 
 use std::fmt::Display;
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 macro_rules! strings {
     ($($name:ident)*) => {
@@ -39,6 +39,7 @@ strings! {
     // Окно и предпросмотр
     title add_to_list drop_hint original searching drop_here choose_files choose_folder
     processing zoom_out zoom_in fit
+    theme language as_in_windows theme_light theme_dark
     // Список файлов
     files folder clear file_count done_count error_count progress
     waiting working saved remove
@@ -64,43 +65,114 @@ strings! {
     metric_failed size_changed
 }
 
-/// Код основного языка Windows (младшие 10 бит LANGID) и его тексты.
-static LANGUAGES: [(u16, &str, &Strings); 9] = [
-    (0x09, "en", &en::STRINGS),
-    (0x19, "ru", &ru::STRINGS),
-    (0x07, "de", &de::STRINGS),
-    (0x0C, "fr", &fr::STRINGS),
-    (0x10, "it", &it::STRINGS),
-    (0x11, "ja", &ja::STRINGS),
-    (0x12, "ko", &ko::STRINGS),
-    (0x15, "pl", &pl::STRINGS),
-    (0x0A, "es", &es::STRINGS),
+pub struct Language {
+    /// Код основного языка Windows (младшие 10 бит LANGID).
+    primary: u16,
+    pub code: &'static str,
+    /// Название на самом языке: его узнают, даже не понимая остального интерфейса.
+    pub name: &'static str,
+    strings: &'static Strings,
+}
+
+pub static LANGUAGES: [Language; 9] = [
+    Language {
+        primary: 0x09,
+        code: "en",
+        name: "English",
+        strings: &en::STRINGS,
+    },
+    Language {
+        primary: 0x19,
+        code: "ru",
+        name: "Русский",
+        strings: &ru::STRINGS,
+    },
+    Language {
+        primary: 0x07,
+        code: "de",
+        name: "Deutsch",
+        strings: &de::STRINGS,
+    },
+    Language {
+        primary: 0x0C,
+        code: "fr",
+        name: "Français",
+        strings: &fr::STRINGS,
+    },
+    Language {
+        primary: 0x10,
+        code: "it",
+        name: "Italiano",
+        strings: &it::STRINGS,
+    },
+    Language {
+        primary: 0x11,
+        code: "ja",
+        name: "日本語",
+        strings: &ja::STRINGS,
+    },
+    Language {
+        primary: 0x12,
+        code: "ko",
+        name: "한국어",
+        strings: &ko::STRINGS,
+    },
+    Language {
+        primary: 0x15,
+        code: "pl",
+        name: "Polski",
+        strings: &pl::STRINGS,
+    },
+    Language {
+        primary: 0x0A,
+        code: "es",
+        name: "Español",
+        strings: &es::STRINGS,
+    },
 ];
 
 /// Региональные варианты (de-AT, es-MX) сводятся к основному языку, незнакомые — к английскому.
-fn for_langid(langid: u16) -> &'static Strings {
+fn for_langid(langid: u16) -> &'static Language {
     LANGUAGES
         .iter()
-        .find(|(primary, ..)| *primary == langid & 0x3FF)
-        .map_or(&en::STRINGS, |(.., strings)| strings)
+        .find(|language| language.primary == langid & 0x3FF)
+        .unwrap_or(&LANGUAGES[0])
 }
 
-fn detect() -> &'static Strings {
+fn by_code(code: &str) -> Option<&'static Language> {
+    LANGUAGES.iter().find(|language| language.code == code)
+}
+
+fn detect() -> &'static Language {
     // Проверка переводов без смены языка Windows.
     #[cfg(debug_assertions)]
     if let Ok(code) = std::env::var("IMAGE_OPTIMIZER_LANG")
-        && let Some((.., strings)) = LANGUAGES.iter().find(|(_, c, _)| *c == code)
+        && let Some(language) = by_code(&code)
     {
-        return strings;
+        return language;
     }
     // SAFETY: функция без параметров и условий.
     for_langid(unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() })
 }
 
-/// Тексты на языке интерфейса Windows; язык определяется один раз.
+/// `None` — язык ещё не определён.
+static CURRENT: RwLock<Option<&'static Language>> = RwLock::new(None);
+
+/// Переключает язык; `None` или незнакомый код — язык интерфейса Windows.
+pub fn set_language(code: Option<&str>) {
+    let language = code.and_then(by_code).unwrap_or_else(detect);
+    *CURRENT.write().unwrap() = Some(language);
+}
+
+/// Текущий язык.
+pub fn language() -> &'static Language {
+    let current = *CURRENT.read().unwrap();
+    current.unwrap_or_else(|| *CURRENT.write().unwrap().get_or_insert_with(detect))
+}
+
+/// Тексты на текущем языке.
 pub fn tr() -> &'static Strings {
-    static CURRENT: OnceLock<&Strings> = OnceLock::new();
-    CURRENT.get_or_init(detect)
+    language().strings
 }
 
 /// Подставляет значения вместо `{имя}`.
@@ -167,7 +239,7 @@ mod tests {
 
     #[test]
     fn translations_match_english() {
-        for (_, code, strings) in &LANGUAGES {
+        for Language { code, strings, .. } in &LANGUAGES {
             for ((name, english), (_, text)) in std::iter::zip(en::STRINGS.all(), strings.all()) {
                 assert!(!text.trim().is_empty(), "{code}.{name}");
                 assert_eq!(placeholders(text), placeholders(english), "{code}.{name}");
@@ -177,7 +249,7 @@ mod tests {
 
     #[test]
     fn language_follows_windows() {
-        let title = |langid| for_langid(langid).title;
+        let title = |langid| for_langid(langid).strings.title;
         assert_eq!(title(0x0419), ru::STRINGS.title); // ru-RU
         assert_eq!(title(0x0409), en::STRINGS.title); // en-US
         assert_eq!(title(0x0407), de::STRINGS.title); // de-DE

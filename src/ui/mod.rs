@@ -10,9 +10,11 @@ mod wheel;
 use dialogs::Pick;
 use image_optimizer::core::engine::{Engine, Event, FileId, Finished, Job, TempDir, memory_budget};
 use image_optimizer::core::output::{self, Found, SaveItem};
-use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, Settings, cpu_threads};
+use image_optimizer::core::settings::{
+    AutoLevel, OutputFormat, SaveMode, Settings, Theme, cpu_threads,
+};
 use image_optimizer::core::{Error, decode};
-use image_optimizer::i18n::{fill, tr};
+use image_optimizer::i18n::{self, fill, tr};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -117,6 +119,9 @@ pub struct Optimizer {
 
 #[derive(Clone)]
 pub enum Message {
+    Theme(Theme),
+    /// Код языка; `None` — как в Windows.
+    Language(Option<&'static str>),
     Pick(Pick),
     ShowDialog(Pick, isize),
     Picked(Pick, Vec<PathBuf>),
@@ -376,6 +381,31 @@ impl Optimizer {
         self.delay = Some(context.set_timeout(SETTINGS_DELAY, Message::Apply));
     }
 
+    fn set_language(&mut self, code: Option<&'static str>, context: &Context) {
+        let before = i18n::language().code;
+        self.settings.language = code.map(str::to_owned);
+        i18n::set_language(code);
+        if i18n::language().code == before {
+            return;
+        }
+        // Готовые тексты остались на прежнем языке: уведомление убираем, ошибки получаем заново.
+        self.notice = None;
+        let mut jobs = Vec::new();
+        for index in 0..self.items.len() {
+            if matches!(self.items[index].status, Status::Failed(_)) {
+                Rc::make_mut(&mut self.items[index]).status = Status::Waiting;
+                jobs.push(self.job(&self.items[index]));
+            }
+        }
+        self.engine.push(jobs);
+        if self.preview.error.is_some()
+            && let Some(item) = self.selected_item()
+        {
+            let (id, path) = (item.id, item.path.clone());
+            _ = context.spawn_background(move |_| Message::Original(id, load_frame(&path)));
+        }
+    }
+
     fn remove(&mut self, id: FileId, context: &Context) {
         let Some(index) = self.index(id) else { return };
         let item = self.items.remove(index);
@@ -529,6 +559,7 @@ impl Component for Optimizer {
 
     fn create(input: &Start, context: &Context) -> Self {
         let settings = Settings::load();
+        i18n::set_language(settings.language.as_deref());
         // Окно принимает значок только в виде файла.
         let icon = input.temp.path().join("app.ico");
         let icon = std::fs::write(&icon, include_bytes!("../../app.ico"))
@@ -562,6 +593,8 @@ impl Component for Optimizer {
     fn update(&mut self, message: Message, context: &Context) {
         let before = self.settings.clone();
         match message {
+            Message::Theme(theme) => self.settings.theme = theme,
+            Message::Language(code) => self.set_language(code, context),
             Message::Pick(pick) => self.pick(pick, context),
             Message::ShowDialog(pick, owner) => {
                 let completion = context.completion();
@@ -617,7 +650,10 @@ impl Component for Optimizer {
                 }
             }
             Message::Original(id, result) if self.selected == Some(id) => match result {
-                Ok(frame) => self.preview.original = Some(frame),
+                Ok(frame) => {
+                    self.preview.original = Some(frame);
+                    self.preview.error = None;
+                }
                 Err(error) => self.preview.error = Some(error),
             },
             Message::Compressed(id, revision, frame)

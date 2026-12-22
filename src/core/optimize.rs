@@ -20,30 +20,73 @@ const PALETTE_ALLOWANCE: f64 = 6.0;
 /// Доля исходного размера, начиная с которой повторное сжатие с потерями не окупается.
 const WORTHWHILE: f64 = 0.97;
 
+/// Как получен результат. Текст строится при показе, чтобы следовать за сменой языка.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Detail {
+    /// Параметры кодека, например «q82 · 4:2:0»; не переводятся.
+    Codec(String),
+    Lossless,
+    AlreadyOptimal,
+    /// Размер палитры.
+    Colors(usize),
+    /// Режим сжатия и число кадров.
+    Animation(Box<Detail>, usize),
+}
+
+impl std::fmt::Display for Detail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Codec(text) => f.write_str(text),
+            Self::Lossless => f.write_str(tr().lossless),
+            Self::AlreadyOptimal => f.write_str(tr().already_optimal),
+            Self::Colors(count) => f.write_str(&fill(tr().colors, &[("count", count)])),
+            Self::Animation(mode, count) => {
+                write!(f, "{mode} · {}", fill(tr().frames, &[("count", count)]))
+            }
+        }
+    }
+}
+
+/// Предупреждение, о котором пользователю стоит знать.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Note {
+    Animation,
+    Transparency,
+    Exif,
+}
+
+impl Note {
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Animation => tr().note_animation,
+            Self::Transparency => tr().note_transparency,
+            Self::Exif => tr().note_exif,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Optimized {
     pub bytes: Vec<u8>,
     pub width: usize,
     pub height: usize,
     pub source_format: InputFormat,
-    /// Как получен результат, например «q82 · 4:2:0».
-    pub detail: String,
-    /// Предупреждения, о которых пользователю стоит знать.
-    pub notes: Vec<&'static str>,
+    pub detail: Detail,
+    pub notes: Vec<Note>,
     pub thumbnail: Vec<u8>,
 }
 
 struct Encoded {
     bytes: Vec<u8>,
-    detail: String,
+    detail: Detail,
     exact: bool,
 }
 
 impl Encoded {
-    fn new(bytes: Vec<u8>, detail: impl Into<String>) -> Self {
+    fn new(bytes: Vec<u8>, detail: Detail) -> Self {
         Self {
             bytes,
-            detail: detail.into(),
+            detail,
             exact: false,
         }
     }
@@ -51,7 +94,7 @@ impl Encoded {
     fn exact(bytes: Vec<u8>) -> Self {
         Self {
             exact: true,
-            ..Self::new(bytes, tr().lossless)
+            ..Self::new(bytes, Detail::Lossless)
         }
     }
 }
@@ -84,14 +127,14 @@ pub fn optimize(
             OutputFormat::Jpeg => false,
         };
     if decoded.animated && !keeps_animation {
-        notes.push(tr().note_animation);
+        notes.push(Note::Animation);
     }
 
     let mut encoded = match settings.format {
         OutputFormat::Jpeg => {
             let mut pixels = Cow::Borrowed(&decoded.pixels);
             if pixels.has_alpha() {
-                notes.push(tr().note_transparency);
+                notes.push(Note::Transparency);
                 pixels = Cow::Owned(flatten(&pixels));
             }
             encode_jpeg(&pixels, settings.quality, cancelled)?
@@ -127,12 +170,12 @@ pub fn optimize(
         if let Ok(original) = original
             && original.len() as f64 * limit <= encoded.bytes.len() as f64
         {
-            encoded = Encoded::new(original, tr().already_optimal);
+            encoded = Encoded::new(original, Detail::AlreadyOptimal);
             exif_lost = false;
         }
     }
     if exif_lost {
-        notes.push(tr().note_exif);
+        notes.push(Note::Exif);
     }
 
     Ok(Optimized {
@@ -167,7 +210,10 @@ fn encode_jpeg(pixels: &Pixels, quality: Quality, cancelled: Cancelled) -> Resul
     check(cancelled)?;
     let rgb = pixels.to_rgb_over(255);
     let bytes = encode::jpeg(&rgb, (pixels.width, pixels.height), q, chroma, false)?;
-    Ok(Encoded::new(bytes, format!("q{q} · {}", chroma.label())))
+    Ok(Encoded::new(
+        bytes,
+        Detail::Codec(format!("q{q} · {}", chroma.label())),
+    ))
 }
 
 fn choose_jpeg(sample: &Sample, target: f64, cancelled: Cancelled) -> Result<(u8, Chroma)> {
@@ -214,10 +260,10 @@ fn encode_webp(pixels: &Pixels, quality: Quality, cancelled: Cancelled) -> Resul
     })
 }
 
-fn webp_label(mode: WebpMode) -> String {
+fn webp_label(mode: WebpMode) -> Detail {
     match mode {
-        WebpMode::Lossy(q) => format!("q{q}"),
-        WebpMode::Lossless(_) => tr().lossless.into(),
+        WebpMode::Lossy(q) => Detail::Codec(format!("q{q}")),
+        WebpMode::Lossless(_) => Detail::Lossless,
     }
 }
 
@@ -271,7 +317,7 @@ fn encode_png(
         return png_lossless(source, decoded);
     };
 
-    let label = fill(tr().colors, &[("count", &quantized.palette.len())]);
+    let label = Detail::Colors(quantized.palette.len());
     let quantized = Encoded::new(
         encode::png_indexed(quantized, pixels.width, pixels.height)?,
         label,
@@ -349,10 +395,6 @@ fn encode_animation(
     let animation = animation.ok_or_else(|| Error::Message(tr().no_frames.into()))?;
     Ok(Encoded::new(
         animation.finish()?,
-        format!(
-            "{} · {}",
-            webp_label(mode),
-            fill(tr().frames, &[("count", &count)])
-        ),
+        Detail::Animation(Box::new(webp_label(mode)), count),
     ))
 }

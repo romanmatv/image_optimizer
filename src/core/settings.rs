@@ -90,9 +90,20 @@ pub struct SaveSettings {
     pub overwrite: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Theme {
+    /// Как в Windows.
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    pub theme: Theme,
+    /// Код языка интерфейса; `None` — как в Windows.
+    pub language: Option<String>,
     pub format: OutputFormat,
     pub auto: bool,
     pub level: AutoLevel,
@@ -109,6 +120,8 @@ pub fn cpu_threads() -> usize {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            theme: Theme::System,
+            language: None,
             format: OutputFormat::Jpeg,
             auto: true,
             level: AutoLevel::Optimal,

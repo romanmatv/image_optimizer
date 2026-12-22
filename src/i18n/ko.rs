@@ -16,6 +16,11 @@ pub static STRINGS: Strings = Strings {
     zoom_out: "축소",
     zoom_in: "확대",
     fit: "맞춤",
+    theme: "테마",
+    language: "언어",
+    as_in_windows: "Windows 설정 따르기",
+    theme_light: "라이트",
+    theme_dark: "다크",
 
     files: "파일",
     folder: "폴더",

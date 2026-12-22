@@ -16,6 +16,11 @@ pub static STRINGS: Strings = Strings {
     zoom_out: "Уменьшить",
     zoom_in: "Увеличить",
     fit: "Вписать",
+    theme: "Тема",
+    language: "Язык",
+    as_in_windows: "Как в Windows",
+    theme_light: "Светлая",
+    theme_dark: "Тёмная",
 
     files: "Файлы",
     folder: "Папка",
