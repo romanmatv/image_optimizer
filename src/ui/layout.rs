@@ -275,7 +275,7 @@ fn empty(app: &Optimizer, context: &Context) -> View {
             .text(tr().drop_here)
             .font_size(20.0)
             .text_alignment(TextAlignment::Center),
-        muted("PNG, JPG, WebP, GIF, HEIC, HEIF").text_alignment(TextAlignment::Center),
+        muted("PNG, JPG, WebP, GIF, BMP, HEIC, HEIF").text_alignment(TextAlignment::Center),
         StackPanel::new()
             .orientation(Orientation::Horizontal)
             .horizontal_alignment(HorizontalAlignment::Center)

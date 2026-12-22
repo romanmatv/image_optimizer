@@ -11,7 +11,8 @@ use image::{AnimationDecoder, DynamicImage, Frames, ImageDecoder, ImageFormat, I
 use std::io::Cursor;
 use std::path::Path;
 
-pub const INPUT_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "heic", "heif"];
+pub const INPUT_EXTENSIONS: [&str; 8] =
+    ["png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif"];
 
 /// Больше — почти наверняка повреждённый или вредоносный файл.
 const MAX_PIXELS: u64 = 400_000_000;
@@ -32,6 +33,7 @@ pub enum InputFormat {
     Jpeg,
     WebP,
     Gif,
+    Bmp,
     Heif,
 }
 
@@ -46,6 +48,7 @@ impl InputFormat {
             ImageFormat::Jpeg => Some(Self::Jpeg),
             ImageFormat::WebP => Some(Self::WebP),
             ImageFormat::Gif => Some(Self::Gif),
+            ImageFormat::Bmp => Some(Self::Bmp),
             _ => None,
         }
     }
@@ -56,6 +59,7 @@ impl InputFormat {
             Self::Jpeg => "JPG",
             Self::WebP => "WebP",
             Self::Gif => "GIF",
+            Self::Bmp => "BMP",
             Self::Heif => "HEIC",
         }
     }
@@ -152,6 +156,9 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded> {
         rgba.height() as usize,
         rgba.into_raw(),
     );
+    if format == InputFormat::Bmp {
+        restore_unused_alpha(&mut pixels);
+    }
     if let Some(profile) = profile {
         convert_to_srgb(&mut pixels, &profile, gray);
     }
@@ -162,6 +169,15 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded> {
         orientation: orientation.to_exif(),
         animated: is_animated(bytes, format),
     })
+}
+
+/// Многие программы объявляют в BMP альфа-канал, но оставляют его нулевым.
+/// Полностью прозрачная картинка — именно такой случай, просмотрщики показывают её непрозрачной.
+fn restore_unused_alpha(pixels: &mut Pixels) {
+    let (rgba, _) = pixels.data.as_chunks_mut::<4>();
+    if rgba.iter().all(|p| p[3] == 0) {
+        rgba.iter_mut().for_each(|p| p[3] = 255);
+    }
 }
 
 fn decode_heif(bytes: &[u8]) -> Result<Decoded> {
@@ -227,7 +243,7 @@ fn is_animated(bytes: &[u8], format: InputFormat) -> bool {
             .unwrap_or(false),
         InputFormat::Gif => GifDecoder::new(Cursor::new(bytes))
             .is_ok_and(|decoder| decoder.into_frames().take(2).filter(|f| f.is_ok()).count() > 1),
-        InputFormat::Jpeg | InputFormat::Heif => false,
+        InputFormat::Jpeg | InputFormat::Bmp | InputFormat::Heif => false,
     }
 }
 
@@ -245,7 +261,7 @@ pub fn frames(bytes: &[u8], format: InputFormat) -> Result<(Frames<'_>, u32)> {
         InputFormat::Gif => GifDecoder::new(cursor).map(open),
         InputFormat::WebP => WebPDecoder::new(cursor).map(open),
         InputFormat::Png => PngDecoder::new(cursor).and_then(PngDecoder::apng).map(open),
-        InputFormat::Jpeg | InputFormat::Heif => return Err(unsupported()),
+        InputFormat::Jpeg | InputFormat::Bmp | InputFormat::Heif => return Err(unsupported()),
     }
     .map_err(decode_error)
 }

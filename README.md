@@ -10,7 +10,7 @@
 
 ## Features
 
-- Reads **PNG, JPG, WebP, GIF, HEIC and HEIF**; writes **PNG, JPG or WebP**.
+- Reads **PNG, JPG, WebP, GIF, BMP, HEIC and HEIF**; writes **PNG, JPG or WebP**.
 - Automatic quality with three levels (Maximum, Optimal, Strong) or a manual value from 1 to 100.
 - Batch processing of files and folders, added by drag and drop, dialogs or command-line arguments.
 - Before/after preview with a split divider and zoom.

@@ -69,6 +69,19 @@ fn jpeg(pixels: &Pixels) -> Vec<u8> {
     encode::jpeg(&pixels.to_rgb_over([255; 3]), size, 98, Chroma::Full, true).unwrap()
 }
 
+fn bmp(pixels: &Pixels) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::codecs::bmp::BmpEncoder::new(&mut out)
+        .write_image(
+            &pixels.data,
+            pixels.width as u32,
+            pixels.height as u32,
+            ExtendedColorType::Rgba8,
+        )
+        .unwrap();
+    out
+}
+
 fn heic(pixels: &Pixels) -> Vec<u8> {
     let options = heifer::EncodeOptions::new().with_quality(97);
     let (width, height) = (pixels.width as u32, pixels.height as u32);
@@ -153,6 +166,7 @@ fn every_input_converts_to_every_output() {
         (InputFormat::Jpeg, jpeg(&picture)),
         (InputFormat::WebP, webp),
         (InputFormat::Gif, gif(std::slice::from_ref(&picture))),
+        (InputFormat::Bmp, bmp(&picture)),
         (InputFormat::Heif, heic(&picture)),
     ];
     for (input, source) in inputs {
@@ -176,6 +190,24 @@ fn every_input_converts_to_every_output() {
             }
         }
     }
+}
+
+#[test]
+fn bmp_alpha_is_kept_unless_unused() {
+    let picture = logo(64);
+    let decoded = decode::decode(&bmp(&picture)).unwrap().pixels;
+    assert_eq!(decoded.data, picture.data);
+
+    let mut unused = photo(64, 64);
+    let expected = unused.data.clone();
+    unused
+        .data
+        .iter_mut()
+        .skip(3)
+        .step_by(4)
+        .for_each(|a| *a = 0);
+    let decoded = decode::decode(&bmp(&unused)).unwrap().pixels;
+    assert_eq!(decoded.data, expected);
 }
 
 #[test]
@@ -393,6 +425,7 @@ fn garbage_and_truncated_files_are_reported() {
         &b""[..],
         b"not an image",
         &full[..60],
+        &bmp(&picture)[..200],
         &heic(&picture)[..200],
     ] {
         assert!(optimize(source, settings, &|| false).is_err());

@@ -3,7 +3,7 @@ name = "image_optimizer"
 version = "0.1.6"
 edition = "2024"
 rust-version = "1.95"
-description = "Компрессор изображений: PNG, JPEG, WebP, GIF, HEIC/HEIF → PNG, JPEG, WebP"
+description = "Компрессор изображений: PNG, JPEG, WebP, GIF, BMP, HEIC/HEIF → PNG, JPEG, WebP"
 
 [lib]
 name = "image_optimizer"
@@ -32,7 +32,7 @@ windows = { version = "0.101", features = [
 ] }
 
 # Декодирование
-image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 heifer = { version = "1.9.0", default-features = false, features = ["heic", "avif", "unci-compression"] }
 moxcms = "0.9"
 
