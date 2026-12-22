@@ -13,6 +13,7 @@ use image_optimizer::core::output::{self, Found, SaveItem};
 use image_optimizer::core::settings::{
     AutoLevel, OutputFormat, SaveMode, Settings, Theme, cpu_threads,
 };
+use image_optimizer::core::update::{self, Release};
 use image_optimizer::core::{Error, decode};
 use image_optimizer::i18n::{self, fill, tr};
 use std::collections::HashSet;
@@ -112,6 +113,8 @@ pub struct Optimizer {
     saving: bool,
     save_after_pick: Option<bool>,
     notice: Option<Notice>,
+    /// Более новая версия программы, найденная при запуске.
+    update: Option<Release>,
     dropping: bool,
     list_height: f64,
     resize_from: Option<(f64, f64)>,
@@ -120,6 +123,8 @@ pub struct Optimizer {
 #[derive(Clone)]
 pub enum Message {
     Theme(Theme),
+    UpdateChecked(Option<Release>),
+    OpenRepository,
     /// Код языка; `None` — как в Windows.
     Language(Option<&'static str>),
     Pick(Pick),
@@ -583,11 +588,13 @@ impl Component for Optimizer {
             saving: false,
             save_after_pick: None,
             notice: None,
+            update: None,
             dropping: false,
             list_height: 250.0,
             resize_from: None,
         };
         this.scan(input.paths.clone(), context);
+        _ = context.spawn_background(|_| Message::UpdateChecked(update::check()));
         this
     }
 
@@ -595,6 +602,13 @@ impl Component for Optimizer {
         let before = self.settings.clone();
         match message {
             Message::Theme(theme) => self.settings.theme = theme,
+            Message::UpdateChecked(release) => self.update = release,
+            Message::OpenRepository => {
+                // explorer открывает адрес в браузере по умолчанию.
+                _ = std::process::Command::new("explorer.exe")
+                    .arg(update::REPOSITORY)
+                    .spawn();
+            }
             Message::Language(code) => self.set_language(code, context),
             Message::Pick(pick) => self.pick(pick, context),
             Message::ShowDialog(pick, owner) => {

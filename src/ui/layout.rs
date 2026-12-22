@@ -5,11 +5,21 @@ use super::row::{Row, RowInput};
 use super::viewer::{Viewer, ViewerInput};
 use super::{Message, Notice, Optimizer, Status};
 use image_optimizer::core::settings::{AutoLevel, OutputFormat, SaveMode, Theme, cpu_threads};
+use image_optimizer::core::update::Release;
 use image_optimizer::i18n::{self, fill, tr};
 use std::rc::Rc;
 use windows_reactor::*;
 
 const PANEL_WIDTH: f64 = 316.0;
+
+/// Знак GitHub из набора Octicons (лицензия MIT), 16×16.
+const GITHUB_MARK: &str = "M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 \
+0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15\
+.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03\
+-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95\
+-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19\
+.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8\
+c0-4.42 3.58-8 8-8Z";
 
 type Context = ViewContext<Optimizer>;
 
@@ -79,7 +89,8 @@ pub fn window(app: &Optimizer, context: &mut Context) -> View {
         .into()
 }
 
-/// Переключатели темы и языка слева от системных кнопок окна.
+/// Уведомление о новой версии, ссылка на проект и переключатели темы и языка
+/// слева от системных кнопок окна.
 fn appearance(app: &Optimizer, context: &Context) -> StackPanel {
     let theme = app.settings.theme;
     let themes = [
@@ -116,25 +127,51 @@ fn appearance(app: &Optimizer, context: &Context) -> StackPanel {
             .menu(menu)
             .tooltip(name)
     };
+    let mut children: Vec<View> = Vec::new();
+    if let Some(release) = &app.update {
+        children.push(update_link(release));
+    }
+    children.extend([
+        Button::new()
+            .style(ButtonStyle::Subtle)
+            .height(28.0)
+            .min_width(40.0)
+            .padding(Thickness::xy(8.0, 0.0))
+            .automation_name("GitHub")
+            .content(PathIcon::new().data(GITHUB_MARK))
+            .on_click(context.message(Message::OpenRepository))
+            .tooltip("GitHub"),
+        button(
+            tr().theme,
+            FontIcon::new().glyph(glyph).font_size(14.0).into(),
+            choice_menu(themes, context),
+        ),
+        button(
+            tr().language,
+            TextBlock::new()
+                .text(i18n::language().code.to_uppercase())
+                .font_size(12.0)
+                .into(),
+            choice_menu(languages, context),
+        ),
+    ]);
     StackPanel::new()
         .orientation(Orientation::Horizontal)
         .vertical_alignment(VerticalAlignment::Center)
         .spacing(4.0)
-        .children((
-            button(
-                tr().theme,
-                FontIcon::new().glyph(glyph).font_size(14.0).into(),
-                choice_menu(themes, context),
-            ),
-            button(
-                tr().language,
-                TextBlock::new()
-                    .text(i18n::language().code.to_uppercase())
-                    .font_size(12.0)
-                    .into(),
-                choice_menu(languages, context),
-            ),
-        ))
+        .children(children)
+}
+
+/// Ссылка на страницу релиза в браузере.
+fn update_link(release: &Release) -> View {
+    let text = fill(tr().update_available, &[("version", &release.version)]);
+    let link = HyperlinkButton::new().vertical_alignment(VerticalAlignment::Center);
+    match link.navigate_uri(release.url.as_str()) {
+        Ok(link) => link
+            .content(TextBlock::new().text(text).font_size(12.0))
+            .into(),
+        Err(_) => TextBlock::new().text(text).into(),
+    }
 }
 
 /// Меню выбора одного из вариантов: подпись, отмечен ли, сообщение.

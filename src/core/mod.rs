@@ -6,6 +6,7 @@ pub mod optimize;
 pub mod output;
 pub mod quality;
 pub mod settings;
+pub mod update;
 
 /// Ошибка с готовым для пользователя текстом.
 #[derive(Clone, Debug, PartialEq)]

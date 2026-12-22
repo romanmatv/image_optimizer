@@ -39,7 +39,7 @@ strings! {
     // Окно и предпросмотр
     title add_to_list drop_hint original searching drop_here choose_files choose_folder
     processing zoom_out zoom_in fit
-    theme language as_in_windows theme_light theme_dark
+    theme language as_in_windows theme_light theme_dark update_available
     // Список файлов
     files folder clear file_count done_count error_count progress
     waiting working saved remove

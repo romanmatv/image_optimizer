@@ -21,6 +21,7 @@ pub static STRINGS: Strings = Strings {
     as_in_windows: "Windows 설정 따르기",
     theme_light: "라이트",
     theme_dark: "다크",
+    update_available: "새 버전 {version}을(를) 사용할 수 있습니다",
 
     files: "파일",
     folder: "폴더",

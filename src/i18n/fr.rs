@@ -22,6 +22,7 @@ pub static STRINGS: Strings = Strings {
     as_in_windows: "Comme dans Windows",
     theme_light: "Clair",
     theme_dark: "Sombre",
+    update_available: "Nouvelle version {version} disponible",
 
     files: "Fichiers",
     folder: "Dossier",
