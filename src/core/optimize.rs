@@ -135,7 +135,7 @@ pub fn optimize(
             let mut pixels = Cow::Borrowed(&decoded.pixels);
             if pixels.has_alpha() {
                 notes.push(Note::Transparency);
-                pixels = Cow::Owned(flatten(&pixels));
+                pixels = Cow::Owned(flatten(&pixels, settings.background));
             }
             encode_jpeg(&pixels, settings.quality, cancelled)?
         }
@@ -189,10 +189,10 @@ pub fn optimize(
     })
 }
 
-/// Кладёт изображение на белый фон.
-fn flatten(pixels: &Pixels) -> Pixels {
+/// Кладёт изображение на однотонный фон.
+fn flatten(pixels: &Pixels, background: [u8; 3]) -> Pixels {
     let data = pixels
-        .to_rgb_over(255)
+        .to_rgb_over(background)
         .as_chunks::<3>()
         .0
         .iter()
@@ -208,7 +208,7 @@ fn encode_jpeg(pixels: &Pixels, quality: Quality, cancelled: Cancelled) -> Resul
         Quality::Auto(level) => choose_jpeg(&Sample::new(pixels)?, level.target(), cancelled)?,
     };
     check(cancelled)?;
-    let rgb = pixels.to_rgb_over(255);
+    let rgb = pixels.to_rgb_over([255; 3]);
     let bytes = encode::jpeg(&rgb, (pixels.width, pixels.height), q, chroma, false)?;
     Ok(Encoded::new(
         bytes,
@@ -217,7 +217,7 @@ fn encode_jpeg(pixels: &Pixels, quality: Quality, cancelled: Cancelled) -> Resul
 }
 
 fn choose_jpeg(sample: &Sample, target: f64, cancelled: Cancelled) -> Result<(u8, Chroma)> {
-    let rgb = sample.mosaic.to_rgb_over(255);
+    let rgb = sample.mosaic.to_rgb_over([255; 3]);
     let size = (sample.mosaic.width, sample.mosaic.height);
     // Размер мозаики при наименьшем подходящем качестве — оценка размера всего файла.
     let search = |chroma| -> Result<Option<(usize, u8)>> {

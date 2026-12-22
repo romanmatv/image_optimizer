@@ -1,6 +1,6 @@
 [package]
 name = "image_optimizer"
-version = "0.1.1"
+version = "0.1.5"
 edition = "2024"
 rust-version = "1.95"
 description = "Компрессор изображений: PNG, JPEG, WebP, GIF, HEIC/HEIF → PNG, JPEG, WebP"

@@ -61,16 +61,18 @@ impl Pixels {
     }
 
     /// RGB поверх однотонного фона.
-    pub fn to_rgb_over(&self, background: u8) -> Vec<u8> {
-        let bg = u32::from(background);
+    pub fn to_rgb_over(&self, background: [u8; 3]) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.count() * 3);
         for &[r, g, b, a] in self.data.as_chunks::<4>().0 {
             if a == 255 {
                 out.extend_from_slice(&[r, g, b]);
             } else {
                 let a = u32::from(a);
-                let mix = |c: u8| ((u32::from(c) * a + bg * (255 - a) + 127) / 255) as u8;
-                out.extend_from_slice(&[mix(r), mix(g), mix(b)]);
+                let mix = |c: u8, bg: u8| {
+                    ((u32::from(c) * a + u32::from(bg) * (255 - a) + 127) / 255) as u8
+                };
+                let [bg_r, bg_g, bg_b] = background;
+                out.extend_from_slice(&[mix(r, bg_r), mix(g, bg_g), mix(b, bg_b)]);
             }
         }
         out

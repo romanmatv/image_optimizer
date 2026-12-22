@@ -38,6 +38,7 @@ pub static STRINGS: Strings = Strings {
     format_png: "그래픽, 로고, 스크린샷에 적합",
     format_jpg: "사진에 적합하며 어디서나 열립니다",
     format_webp: "웹사이트용: 투명도와 애니메이션 지원",
+    background: "투명 영역을 대체할 색상",
     quality: "품질",
     quality_value: "품질: {value}",
     quality_maximum: "최고",
@@ -81,7 +82,7 @@ pub static STRINGS: Strings = Strings {
     colors: "{count}색",
     frames: "{count}프레임",
     note_animation: "애니메이션: 첫 프레임만 저장됨",
-    note_transparency: "투명 영역이 흰색 배경으로 대체됨",
+    note_transparency: "투명 영역이 배경색으로 대체됨",
     note_exif: "EXIF가 너무 커서 JPG에 저장되지 않음",
 
     cancelled: "취소됨",

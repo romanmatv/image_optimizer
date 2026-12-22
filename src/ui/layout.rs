@@ -505,20 +505,58 @@ fn format_section(app: &Optimizer, context: &Context) -> View {
             .content(format.label())
             .into()
     });
-    section(
-        tr().format,
-        vec![
+    let mut children: Vec<View> = vec![
+        StackPanel::new()
+            .orientation(Orientation::Horizontal)
+            .children(choices)
+            .into(),
+        hint(match app.settings.format {
+            OutputFormat::Png => tr().format_png,
+            OutputFormat::Jpeg => tr().format_jpg,
+            OutputFormat::WebP => tr().format_webp,
+        }),
+    ];
+    if app.settings.format == OutputFormat::Jpeg {
+        children.push(background_picker(app, context));
+    }
+    section(tr().format, children)
+}
+
+/// Кнопка с текущим цветом фона; палитра открывается по нажатию.
+fn background_picker(app: &Optimizer, context: &Context) -> View {
+    let [r, g, b] = app.settings.background;
+    let color = Color::rgb(r, g, b);
+    let button = Button::new()
+        .automation_name(tr().background)
+        .content(
             StackPanel::new()
                 .orientation(Orientation::Horizontal)
-                .children(choices)
-                .into(),
-            hint(match app.settings.format {
-                OutputFormat::Png => tr().format_png,
-                OutputFormat::Jpeg => tr().format_jpg,
-                OutputFormat::WebP => tr().format_webp,
-            }),
-        ],
-    )
+                .spacing(8.0)
+                .children((
+                    Border::new()
+                        .width(18.0)
+                        .height(18.0)
+                        .corner_radius(4.0)
+                        .border_thickness(1.0)
+                        .border_brush(Color::argb(128, 128, 128, 128))
+                        .background(color),
+                    TextBlock::new().text(format!("#{r:02X}{g:02X}{b:02X}")),
+                )),
+        )
+        .flyout_with(
+            Flyout::rich(
+                ColorPicker::new()
+                    .color(color)
+                    .is_alpha_enabled(false)
+                    .is_color_channel_text_input_visible(false)
+                    .on_color_changed(context.callback(Message::Background)),
+            )
+            .placement(FlyoutPlacement::Bottom),
+        );
+    StackPanel::new()
+        .spacing(4.0)
+        .children((TextBlock::new().text(tr().background), button))
+        .into()
 }
 
 fn quality_section(app: &Optimizer, context: &Context) -> View {

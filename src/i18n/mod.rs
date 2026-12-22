@@ -44,7 +44,7 @@ strings! {
     files folder clear file_count done_count error_count progress
     waiting working saved remove
     // Параметры
-    format format_png format_jpg format_webp
+    format format_png format_jpg format_webp background
     quality quality_value quality_maximum quality_optimal quality_strong quality_manual
     hint_maximum hint_optimal hint_strong hint_manual hint_manual_lossless
     keep_exif exif_kept exif_removed

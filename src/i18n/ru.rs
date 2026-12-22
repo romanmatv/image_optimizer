@@ -38,6 +38,7 @@ pub static STRINGS: Strings = Strings {
     format_png: "Для графики, логотипов и снимков экрана",
     format_jpg: "Для фотографий, открывается везде",
     format_webp: "Для сайтов: прозрачность и анимация",
+    background: "Цвет вместо прозрачности",
     quality: "Качество",
     quality_value: "Качество: {value}",
     quality_maximum: "Максимальное",
@@ -81,7 +82,7 @@ pub static STRINGS: Strings = Strings {
     colors: "{count} цв.",
     frames: "{count} кадр.",
     note_animation: "Анимация: сохранён только первый кадр",
-    note_transparency: "Прозрачность заменена белым фоном",
+    note_transparency: "Прозрачность заменена цветом фона",
     note_exif: "EXIF слишком велик для JPG и не сохранён",
 
     cancelled: "отменено",

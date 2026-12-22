@@ -66,7 +66,7 @@ fn png(pixels: &Pixels) -> Vec<u8> {
 
 fn jpeg(pixels: &Pixels) -> Vec<u8> {
     let size = (pixels.width, pixels.height);
-    encode::jpeg(&pixels.to_rgb_over(255), size, 98, Chroma::Full, true).unwrap()
+    encode::jpeg(&pixels.to_rgb_over([255; 3]), size, 98, Chroma::Full, true).unwrap()
 }
 
 fn heic(pixels: &Pixels) -> Vec<u8> {
@@ -132,6 +132,7 @@ fn run(source: &[u8], format: OutputFormat, quality: Quality, keep_exif: bool) -
         format,
         quality,
         keep_exif,
+        background: [255; 3],
     };
     optimize(source, settings, &|| false).unwrap()
 }
@@ -243,6 +244,25 @@ fn transparency_survives_and_becomes_white_in_jpeg() {
 }
 
 #[test]
+fn jpeg_background_color_is_applied() {
+    let background = [200, 40, 90];
+    for quality in [AUTO, Quality::Manual(95)] {
+        let settings = CompressSettings {
+            format: OutputFormat::Jpeg,
+            quality,
+            keep_exif: false,
+            background,
+        };
+        let result = optimize(&png(&logo(256)), settings, &|| false).unwrap();
+        assert_eq!(result.notes, [Note::Transparency]);
+        let corner = &decode::decode(&result.bytes).unwrap().pixels.data[..3];
+        for (actual, expected) in std::iter::zip(corner, background) {
+            assert!(actual.abs_diff(expected) <= 6, "{corner:?}");
+        }
+    }
+}
+
+#[test]
 fn rotation_is_applied_and_exif_is_consistent() {
     let picture = photo(320, 208);
     let source =
@@ -278,7 +298,7 @@ fn rotation_is_applied_and_exif_is_consistent() {
 fn already_optimal_file_is_kept_but_loses_private_metadata() {
     let picture = photo(320, 208);
     let small = encode::jpeg(
-        &picture.to_rgb_over(255),
+        &picture.to_rgb_over([255; 3]),
         (320, 208),
         25,
         Chroma::Half,
@@ -365,6 +385,7 @@ fn garbage_and_truncated_files_are_reported() {
         format: OutputFormat::Jpeg,
         quality: AUTO,
         keep_exif: true,
+        background: [255; 3],
     };
     let picture = photo(64, 64);
     let full = png(&picture);

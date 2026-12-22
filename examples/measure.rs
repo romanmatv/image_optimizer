@@ -17,6 +17,7 @@ fn main() {
         format,
         quality: Quality::Auto(AutoLevel::Optimal),
         keep_exif: false,
+        background: [255; 3],
     };
     let (mut before, mut after) = (0, 0);
     for path in args {

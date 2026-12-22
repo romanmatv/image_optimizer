@@ -82,7 +82,7 @@ impl Sample {
             crop(pixels, origin, width, height, &mut data);
         }
         let mosaic = Pixels::new(width, height * origins.len(), data);
-        let rgb = mosaic.to_rgb_over(BACKGROUND);
+        let rgb = mosaic.to_rgb_over([BACKGROUND; 3]);
         let references = rgb
             .par_chunks_exact(width * height * 3)
             .map(|tile| {
@@ -102,7 +102,7 @@ impl Sample {
         if (mosaic.width, mosaic.height) != (self.mosaic.width, self.mosaic.height) {
             return Err(metric_error(tr().size_changed));
         }
-        let rgb = mosaic.to_rgb_over(BACKGROUND);
+        let rgb = mosaic.to_rgb_over([BACKGROUND; 3]);
         let scores: Vec<f64> = rgb
             .par_chunks_exact(self.mosaic.width * self.tile_height * 3)
             .zip(&self.references)

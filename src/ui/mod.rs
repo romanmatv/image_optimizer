@@ -136,6 +136,7 @@ pub enum Message {
     Quality(Option<usize>),
     Manual(f64),
     KeepExif(bool),
+    Background(Color),
     Threads(f64),
     Mode(Option<usize>),
     Suffix(String),
@@ -627,6 +628,7 @@ impl Component for Optimizer {
             },
             Message::Manual(value) => self.settings.manual = value.clamp(1.0, 100.0) as u8,
             Message::KeepExif(on) => self.settings.keep_exif = on,
+            Message::Background(Color { r, g, b, .. }) => self.settings.background = [r, g, b],
             Message::Threads(value) => {
                 self.settings.threads = (value as usize).clamp(1, cpu_threads());
             }

@@ -38,6 +38,7 @@ pub static STRINGS: Strings = Strings {
     format_png: "Do grafik, logo i zrzutów ekranu",
     format_jpg: "Do zdjęć; otwiera się wszędzie",
     format_webp: "Do stron internetowych: przezroczystość i animacja",
+    background: "Kolor zamiast przezroczystości",
     quality: "Jakość",
     quality_value: "Jakość: {value}",
     quality_maximum: "Maksymalna",
@@ -81,7 +82,7 @@ pub static STRINGS: Strings = Strings {
     colors: "kolory: {count}",
     frames: "klatki: {count}",
     note_animation: "Animacja: zachowano tylko pierwszą klatkę",
-    note_transparency: "Przezroczystość zastąpiono białym tłem",
+    note_transparency: "Przezroczystość zastąpiono kolorem tła",
     note_exif: "EXIF jest zbyt duży dla JPG i nie został zachowany",
 
     cancelled: "anulowano",

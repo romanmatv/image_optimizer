@@ -64,6 +64,8 @@ pub struct CompressSettings {
     pub format: OutputFormat,
     pub quality: Quality,
     pub keep_exif: bool,
+    /// Цвет (RGB) вместо прозрачности в JPEG; остальные форматы её сохраняют.
+    pub background: [u8; 3],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +111,8 @@ pub struct Settings {
     pub level: AutoLevel,
     pub manual: u8,
     pub keep_exif: bool,
+    /// Цвет (RGB) вместо прозрачности в JPEG.
+    pub background: [u8; 3],
     pub threads: usize,
     pub save: SaveSettings,
 }
@@ -127,6 +131,7 @@ impl Default for Settings {
             level: AutoLevel::Optimal,
             manual: 80,
             keep_exif: false,
+            background: [255; 3],
             threads: cpu_threads(),
             save: SaveSettings {
                 mode: SaveMode::Beside,
@@ -148,6 +153,7 @@ impl Settings {
                 Quality::Manual(self.manual.clamp(1, 100))
             },
             keep_exif: self.keep_exif,
+            background: self.background,
         }
     }
 

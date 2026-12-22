@@ -39,6 +39,7 @@ pub static STRINGS: Strings = Strings {
     format_png: "Pour les graphismes, logos et captures d’écran",
     format_jpg: "Pour les photos\u{a0}; s’ouvre partout",
     format_webp: "Pour les sites web\u{a0}: transparence et animation",
+    background: "Couleur à la place de la transparence",
     quality: "Qualité",
     quality_value: "Qualité\u{a0}: {value}",
     quality_maximum: "Maximale",
@@ -82,7 +83,7 @@ pub static STRINGS: Strings = Strings {
     colors: "couleurs\u{a0}: {count}",
     frames: "images\u{a0}: {count}",
     note_animation: "Animation\u{a0}: seule la première image a été conservée",
-    note_transparency: "Transparence remplacée par un fond blanc",
+    note_transparency: "Transparence remplacée par la couleur de fond",
     note_exif: "Données EXIF trop volumineuses pour JPG, non conservées",
 
     cancelled: "annulé",

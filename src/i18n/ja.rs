@@ -38,6 +38,7 @@ pub static STRINGS: Strings = Strings {
     format_png: "図、ロゴ、スクリーンショット向け",
     format_jpg: "写真向け。どこでも開けます",
     format_webp: "Web サイト向け。透過とアニメーションに対応",
+    background: "透明部分の置き換え色",
     quality: "画質",
     quality_value: "画質: {value}",
     quality_maximum: "最高",
@@ -81,7 +82,7 @@ pub static STRINGS: Strings = Strings {
     colors: "{count} 色",
     frames: "{count} フレーム",
     note_animation: "アニメーション: 最初のフレームのみ保存",
-    note_transparency: "透明部分を白い背景に置き換えました",
+    note_transparency: "透明部分を背景色に置き換えました",
     note_exif: "EXIF が JPG の上限を超えるため保持されませんでした",
 
     cancelled: "キャンセルしました",

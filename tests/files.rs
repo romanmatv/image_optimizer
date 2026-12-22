@@ -192,6 +192,7 @@ fn engine_run(threads: usize, memory: u64, count: u64, broken: bool) -> Vec<Resu
         format: OutputFormat::WebP,
         quality: Quality::Manual(80),
         keep_exif: false,
+        background: [255; 3],
     };
     let job = |id: u64, path: PathBuf, cancelled: bool| Job {
         id,
